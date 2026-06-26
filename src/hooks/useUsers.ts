@@ -2,11 +2,13 @@ import { useState, useEffect, useMemo } from 'react';
 import { User } from '../types/user';
 import * as api from '../services/api';
 
+// Custom hook to manage the users state and CRUD operations
 export const useUsers = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Fetch users when the app loads
   useEffect(() => {
     fetchData();
   }, []);
@@ -16,21 +18,7 @@ export const useUsers = () => {
       setLoading(true);
       setError(null);
       const fetchedUsers = await api.fetchUsers();
-      
-      // JSONPlaceholder only returns 10 users. 
-      // To demonstrate pagination effectively (10, 25, 50, 100 limits),
-      // we will duplicate the users to create a larger dataset (e.g., 50 users).
-      let extendedUsers: User[] = [...fetchedUsers];
-      for (let i = 1; i <= 4; i++) {
-        extendedUsers = extendedUsers.concat(
-          fetchedUsers.map((u) => ({
-            ...u,
-            id: Number(u.id) + i * 10, // Create unique IDs
-            email: `user${i}_${u.email}`,
-          }))
-        );
-      }
-      setUsers(extendedUsers);
+      setUsers(fetchedUsers);
     } catch (err: any) {
       setError(err.message || 'Failed to load users.');
     } finally {
@@ -43,8 +31,9 @@ export const useUsers = () => {
       setError(null);
       const newUser = await api.addUser(user);
       
-      // The API always returns id: 11 for new POST requests.
-      // We need a truly unique ID for our local state array to avoid rendering issues.
+      // JSONPlaceholder mock API always returns ID 11 for newly created items.
+      // If we add multiple users, they'd all get ID 11, causing duplicate key bugs.
+      // To fix this, we find the highest ID in our list and add 1 to generate a unique local ID.
       const uniqueId = Math.max(...users.map((u) => Number(u.id) || 0), 0) + 1;
       const userWithUniqueId = { ...newUser, id: uniqueId };
       
@@ -59,14 +48,13 @@ export const useUsers = () => {
   const updateUser = async (user: User) => {
     try {
       setError(null);
-      // We pass the user to api, but if id > 10 it might fail since JSONPlaceholder
-      // doesn't have id 11+ for PUT requests, so we catch and ignore if it's a mock error,
-      // but actually JSONPlaceholder returns 500 for PUT /users/11.
-      // We can bypass the API call if ID > 10 for demonstration, or just handle it.
+      // The mock API doesn't know about users we created locally (ID 11 or higher)
+      // and will throw a 500 error if we try to PUT to them.
+      // We only call the real API for IDs <= 10, and simulate a loading delay for local users.
       if (Number(user.id) <= 10) {
         await api.updateUser(user);
       } else {
-        // Simulate API call for locally created/duplicated users
+        // Mock a 500ms delay to make it feel like a real network request
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
       
@@ -81,10 +69,12 @@ export const useUsers = () => {
   const deleteUser = async (id: number | string) => {
     try {
       setError(null);
+      // Similar to update, the mock API will throw a 500 if we try to delete an ID > 10.
+      // We skip the server request for these IDs and simulate the loading spinner locally.
       if (Number(id) <= 10) {
         await api.deleteUser(id);
       } else {
-        // Simulate API call for locally created/duplicated users
+        // Mock a 500ms network delay
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
       setUsers((prev) => prev.filter((u) => u.id !== id));
@@ -105,3 +95,4 @@ export const useUsers = () => {
     fetchData,
   };
 };
+

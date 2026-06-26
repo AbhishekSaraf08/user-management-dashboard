@@ -12,7 +12,7 @@ interface UserTableProps {
   sortOrder: SortOrder;
   onSort: (field: SortField) => void;
   onEdit: (user: User) => void;
-  onDelete: (id: number | string) => void;
+  onDelete: (user: User) => void;
 }
 
 export const UserTable: React.FC<UserTableProps> = ({
@@ -88,11 +88,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => {
-                        if (window.confirm(`Are you sure you want to delete ${user.firstName} ${user.lastName}?`)) {
-                          onDelete(user.id);
-                        }
-                      }}
+                      onClick={() => onDelete(user)}
                       className="text-red-600 hover:text-red-900 hover:bg-red-50"
                       aria-label={`Delete ${user.firstName}`}
                     >

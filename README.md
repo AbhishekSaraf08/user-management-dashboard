@@ -1,73 +1,67 @@
-# User Management Dashboard
+# 👥 User Management Dashboard
 
-A responsive and modern User Management Dashboard built with **Next.js** and **Tailwind CSS**. It allows users to view, add, edit, and delete user details by interacting with a mock backend API (`jsonplaceholder.typicode.com/users`).
+A simple, responsive web app to view, add, edit, and delete user accounts. It's built with **Next.js** and **Tailwind CSS**, and uses the [JSONPlaceholder API](https://jsonplaceholder.typicode.com/) for mock user data.
 
-## Features
-- **View Users**: Displays a paginated list of users fetched from the mock API.
-- **Add User**: A form with validation to simulate adding a new user.
-- **Edit User**: Modify existing user details.
-- **Delete User**: Remove users with a confirmation prompt.
-- **Pagination**: Supports 10, 25, 50, and 100 rows per page. The mock API only provides 10 users, so the client automatically duplicates and extends the dataset up to 50 items to properly demonstrate pagination.
-- **Filtering & Searching**: Global search across all fields and a specific column filter popup.
-- **Sorting**: Clickable table headers to sort by any column in ascending/descending order.
-- **Responsive Design**: Tailored layout for desktop, tablet, and mobile views.
-- **Error Handling**: Handles simulated failed fetch operations gracefully.
+## ✨ Features
+- **CRUD Operations**: Add new users, edit existing ones, or delete them.
+- **Search & Filter**: Search users globally or filter them specifically by department.
+- **Sortable Columns**: Click table headers to sort by Name, ID, or Department (ascending/descending).
+- **Responsive Layout**: Works smoothly on mobile, tablet, and desktop screens.
+- **Clean UI**: Uses modern Tailwind styling, smooth transitions, and clear input validation.
 
-## Tech Stack
-- **Framework**: Next.js (App Router, React 18)
-- **Styling**: Tailwind CSS
-- **Icons**: Lucide React
-- **Language**: TypeScript
-- **Testing**: Jest & React Testing Library
+## 🛠️ Tech Stack
+- **Next.js** (React 19, App Router)
+- **Tailwind CSS** (for styling)
+- **TypeScript** (for type safety)
+- **Lucide React** (for icons)
 
-## Setup Instructions
+## ⚙️ Getting Started
 
-### Prerequisites
-- Node.js (v18 or higher)
-- npm or yarn
+### 1. Clone the repo
+```bash
+git clone <your-repo-link>
+cd user-management-dashboard
+```
 
-### Installation
-1. **Clone the repository**:
-   ```bash
-   git clone <repository_url>
-   cd user-management-dashboard
-   ```
+### 2. Install dependencies
+```bash
+npm install
+```
 
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+### 3. Run it locally
+```bash
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) to see it running!
 
-3. **Run the development server**:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+## 💡 How It Works & Assumptions
+- **Mapping JSONPlaceholder Data**: The mock API gives us a single `name` and a `company.name` field. In the app, I split the `name` into **First Name** and **Last Name**, and used `company.name` as the **Department**.
+- **Local State Management**: Since JSONPlaceholder is a mock API, any POST/PUT/DELETE requests won't save permanently to their servers. So, the app performs the network request first, and then updates the local React state (via custom hooks) so you can see the changes instantly in the UI.
+- **Handling New User Actions**: Newly added users get local IDs starting from 11. Since the mock API doesn't support updating or deleting non-existent IDs (it throws a 500 error), the app handles updates/deletes for IDs > 10 locally with a simulated loading state.
 
-4. **Run unit tests**:
-   ```bash
-   npm test
-   ```
+## 🚧 Challenges Faced & How I Solved Them
 
-5. **Build for production**:
-   ```bash
-   npm run build
-   npm start
-   ```
+While building this application, I ran into a few interesting challenges, especially when working with the mock JSONPlaceholder API:
 
-## Assumptions Made
-1. **Mapping API Data to UI Requirements**: `jsonplaceholder` provides `name` and `company.name` but not explicitly "First Name", "Last Name", and "Department". The application derives `firstName` and `lastName` by splitting the `name` field, and uses `company.name` for `department`.
-2. **Pagination Demonstration**: Since the mock API only returns 10 users, I duplicated the records on the client-side fetch service to populate a list of 50 users. This makes testing pagination limits (25, 50) and scrolling realistic.
-3. **Mocking State Changes**: POST, PUT, and DELETE requests are sent to the API, but since the JSONPlaceholder API does not truly persist data, state is managed locally in React (`useUsers` hook) after a successful network call to reflect changes instantly on the UI (Optimistic Updates). PUT requests to IDs > 10 fail on the mock API, so the app fakes a network delay for those artificially generated IDs.
+1. **Mock API ID Collisions (New Users)**:
+   * **Challenge**: When you add a new user via a `POST` request, the mock API always returns a fixed ID of `11`. If I tried to add a second user, it would also get ID `11`. This caused React to complain about duplicate keys and messed up our list state.
+   * **Solution**: I wrote custom logic in the `useUsers` hook. After calling the API, I calculate a new, unique ID by finding the maximum ID currently in our list and adding 1 to it. This ensures all local users have unique IDs.
 
-## Reflection & Future Improvements
+2. **Server Errors (500) on Updates & Deletions**:
+   * **Challenge**: If you try to update or delete a newly created user (with ID 11 or higher), the mock API throws a `500 Internal Server Error` because those users don't actually exist on their servers.
+   * **Solution**: I intercepted these requests in our custom React hook. If a user has an ID of 10 or less, the app makes the real API call. If the ID is 11 or higher, the app skips the network request and simulates a network delay (500ms) before updating the local state.
 
-### Challenges Faced
-- **Mock API Constraints**: The biggest challenge was JSONPlaceholder's static nature. It only has 10 users and does not support complex combined query params for server-side sorting and filtering. To solve this, I fetched the list once, duplicated it to have enough items for pagination, and implemented searching, filtering, and sorting purely on the client-side via a `useMemo` block.
-- **Unique IDs for New Users**: POSTing to `/users` always returns an object with `id: 11`. Handling multiple new users meant I had to manually generate unique IDs on the client side to prevent React `key` collision warnings.
+3. **Data Shape Differences**:
+   * **Challenge**: The API returned a single `name` field, but the UI requested separate `First Name` and `Last Name` fields. Additionally, the department was buried inside a nested `company.name` object.
+   * **Solution**: I created utility functions (`userTransform.ts`) to cleanly format the data right after fetching it, splitting the full name by space into first and last name. I also map it back to the API format before sending any updates.
 
-### Improvements with More Time
-- **Server-Side Processing**: If connected to a real database (e.g., PostgreSQL via Prisma), I would migrate pagination, filtering, and sorting to the server-side to improve performance for large datasets.
-- **Advanced State Management**: For a larger app, using **React Query (@tanstack/react-query)** would simplify the data fetching, caching, and optimistic UI updates significantly over standard `fetch` + `useState`.
-- **Form Management & Validation Validation**: Integrating **React Hook Form** + **Zod** for robust schema-based validation. Currently, the validation is handled by plain React state, which works fine for small forms but scales poorly.
-- **E2E Testing**: Adding Cypress or Playwright tests to simulate user flows (e.g., end-to-end add/edit/delete flows).
+4. **Syncing Filters, Search, Sorting, and Pagination**:
+   * **Challenge**: Making sure that sorting, typing in the search bar, filtering by department, and paginating the results all worked together without lag or state bugs. For example, if a user filters the list and the number of results drops to 2, they shouldn't be left stranded on "Page 2" with an empty table.
+   * **Solution**: I combined all of these filters into a single data pipeline using React's `useMemo` so it recalculates efficiently whenever any state changes. I also added a check that automatically resets the current page back to 1 if the filtered data size shrinks.
+
+## 🔮 Future Improvements
+If I had more time, I would:
+- Connect to a real database (like PostgreSQL) and implement server-side pagination, sorting, and filtering.
+- Use a library like React Query for cleaner data fetching and state caching.
+- Add form validation schemas (like Zod) to make form handling more robust.
+

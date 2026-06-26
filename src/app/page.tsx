@@ -18,8 +18,10 @@ export default function Dashboard() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingUser, setDeletingUser] = useState<User | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  // Data Table States
+  // Local state to keep track of search queries, column filters, and sorting criteria
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<FilterState>({
     firstName: '',
@@ -33,11 +35,12 @@ export default function Dashboard() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Derived State (Filtering, Searching, Sorting, Pagination)
+  // This pipeline processes the users list (searches, filters, and sorts them)
+  // It recalculates automatically whenever the users list or any filter changes.
   const processedUsers = useMemo(() => {
     let result = [...users];
 
-    // Global Search
+    // Look for search matches across first name, last name, email, and department fields
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       result = result.filter(
@@ -49,7 +52,7 @@ export default function Dashboard() {
       );
     }
 
-    // Column Filters
+    // Filter list by individual columns (like searching for a specific department)
     if (filters.firstName) {
       result = result.filter((u) => u.firstName.toLowerCase().includes(filters.firstName.toLowerCase()));
     }
@@ -63,7 +66,7 @@ export default function Dashboard() {
       result = result.filter((u) => u.department.toLowerCase().includes(filters.department.toLowerCase()));
     }
 
-    // Sorting
+    // Sort the results alphabetically (for strings) or numerically (for IDs)
     result.sort((a, b) => {
       const aVal = a[sortField];
       const bVal = b[sortField];
@@ -80,13 +83,13 @@ export default function Dashboard() {
     return result;
   }, [users, searchQuery, filters, sortField, sortOrder]);
 
-  // Pagination slice
+  // Extract only the users that fit on the current page (e.g. index 0 to 10 for Page 1)
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return processedUsers.slice(start, start + pageSize);
   }, [processedUsers, currentPage, pageSize]);
 
-  // Event Handlers
+  // Handle clicking on table headers to toggle sorting field/order
   const handleSort = (field: SortField) => {
     if (field === sortField) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -121,15 +124,24 @@ export default function Dashboard() {
     }
   };
 
-  const handleDelete = async (id: number | string) => {
-    await deleteUser(id);
+  const handleOpenDelete = (user: User) => {
+    setDeletingUser(user);
   };
 
-  // Ensure current page is valid when data shrinks
+  const handleConfirmDelete = async () => {
+    if (!deletingUser) return;
+    setIsDeleting(true);
+    await deleteUser(deletingUser.id);
+    setIsDeleting(false);
+    setDeletingUser(null);
+  };
+
+  // If filters shrink the search results, automatically move back to the last valid page
   const totalPages = Math.ceil(processedUsers.length / pageSize) || 1;
   if (currentPage > totalPages && totalPages > 0) {
     setCurrentPage(totalPages);
   }
+
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 font-sans">
@@ -184,7 +196,7 @@ export default function Dashboard() {
               sortOrder={sortOrder}
               onSort={handleSort}
               onEdit={handleOpenEdit}
-              onDelete={handleDelete}
+              onDelete={handleOpenDelete}
             />
             <Pagination
               currentPage={currentPage}
@@ -210,6 +222,36 @@ export default function Dashboard() {
             onCancel={() => setIsModalOpen(false)}
             isLoading={isSubmitting}
           />
+        </Modal>
+
+        <Modal
+          isOpen={deletingUser !== null}
+          onClose={() => !isDeleting && setDeletingUser(null)}
+          title="Delete User"
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Are you sure you want to delete <span className="font-semibold text-gray-900">{deletingUser?.firstName} {deletingUser?.lastName}</span>? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+              <Button 
+                type="button" 
+                variant="ghost" 
+                onClick={() => setDeletingUser(null)} 
+                disabled={isDeleting}
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="button" 
+                variant="danger" 
+                onClick={handleConfirmDelete} 
+                disabled={isDeleting}
+              >
+                {isDeleting ? 'Deleting...' : 'Delete User'}
+              </Button>
+            </div>
+          </div>
         </Modal>
       </main>
     </div>
