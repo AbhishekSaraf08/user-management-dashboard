@@ -17,6 +17,9 @@ A simple, responsive web app to view, add, edit, and delete user accounts. It's 
 
 ## ⚙️ Getting Started
 
+ Live Vercel Link - https://user-management-dashboard-kappa-seven.vercel.app/
+
+ Locally -
 ### 1. Clone the repo
 ```bash
 git clone <your-repo-link>
